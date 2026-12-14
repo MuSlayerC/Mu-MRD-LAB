@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>MRD – Speed Time Simulator</title>
+<meta name="claude:search" content="Interactive physics sandbox computing the Schwarzschild time-dilation ratio and depth needed for a short local time to span the years back to a chosen date. Has year and event search, a draggable history timeline, zoomable graphs, a depth slider, a comparison table, presets and saved experiments. Dark navy lab dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root{--bg:#070d1f;--card:#0f1930;--line:#1f2f55;--tx:#e6ecff;--mut:#8b9bc4;--cy:#22d3ee;--vi:#a78bfa;--warn:#fbbf24;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{font-size:clamp(1.4rem,4vw,2rem);margin:0 0 4px;background:linear-gradient(90deg,var(--cy),var(--vi));-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:1rem;margin:0 0 10px;color:var(--cy);text-transform:uppercase;letter-spacing:.04em}
+.sub{color:var(--mut);margin:0 0 14px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.grid,.res{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}.res{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.row>input{flex:1;min-width:140px}
+label{display:block;font-size:.8rem;color:var(--mut);margin-bottom:3px}
+input,select{width:100%;padding:9px;border-radius:8px;border:1px solid var(--line);background:#0a1226;color:var(--tx);font:inherit}
+input[type=range]{padding:0}input:focus,select:focus,button:focus-visible{outline:2px solid var(--cy);outline-offset:1px}
+button{padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:#16213f;color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
+button.p{border:0;color:#04101f;background:linear-gradient(90deg,var(--cy),var(--vi))}.s{padding:6px 10px;margin:3px 4px 0 0;font-size:.8rem}
+.row select{width:auto;max-width:100%}
+.r{background:#0a1226;border:1px solid var(--line);border-radius:10px;padding:9px}.r small{display:block;color:var(--mut);font-size:.72rem}
+.r b{font:600 1rem ui-monospace,Menlo,Consolas,monospace;color:var(--cy);word-break:break-all}.r b.v{color:var(--vi)}
+.charts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}.cbox{position:relative;height:290px}
+.err{color:#fb7185;min-height:1.2em;margin-top:6px}
+#tl{position:relative;height:122px;overflow:hidden;background:#0a1226;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:grab;user-select:none}
+.band{position:absolute;top:0;height:26px;font-size:10px;line-height:26px;padding:0 4px;white-space:nowrap;overflow:hidden;border-right:1px solid var(--bg)}
+.tick{position:absolute;top:28px;bottom:0;border-left:1px solid var(--line)}.tick i{position:absolute;top:2px;left:3px;font:10px ui-monospace,monospace;color:var(--mut);font-style:normal}
+.ev{position:absolute;font:600 10px system-ui;color:var(--warn);white-space:nowrap;max-width:130px;overflow:hidden;text-overflow:ellipsis;padding-left:10px;margin-left:-4px;cursor:pointer}
+.ev::before{content:"";position:absolute;left:0;top:2px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.cur{position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--cy);pointer-events:none}
+.info{margin-top:8px;padding:8px 10px;border-left:3px solid var(--vi);background:#14112b;border-radius:6px;font-size:.88rem}
+.f{font:.82rem ui-monospace,Menlo,Consolas,monospace;background:#0a1226;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin:5px 0;overflow-x:auto;white-space:nowrap}
+.badge{display:inline-block;font-size:.7rem;padding:2px 8px;border-radius:99px;margin-right:6px;font-weight:700}.b1{background:#0e3a45;color:var(--cy)}.b2{background:#2b2358;color:var(--vi)}.b3{background:#4a3a0a;color:var(--warn)}
+.note{border-left:3px solid var(--warn);padding:8px 12px;background:#1a1606;border-radius:6px;color:#f3e3b0;font-size:.88rem}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.82rem}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut)}
+.pos{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--vi),var(--cy));margin:14px 6px}.pos i{position:absolute;top:-5px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--warn);border:3px solid var(--bg)}
+p{margin:.4em 0}
+</style></head><body><div class="wrap">
+<div class="row" style="margin:0 0 4px;justify-content:space-between"><h1 style="margin:0">MRD – Speed Time Simulator</h1><button id="lg" aria-label="Language"></button></div>
+<p class="sub">Interactive laboratory: every control below drives one shared calculation engine.</p>
+
+<section class="card"><h2>1 · Target &amp; parameters</h2>
+<div class="row" style="margin-top:0"><input id="q" placeholder="Search a year (1687, 44 BCE), person, event or era…" aria-label="Historical search"><button id="sb" class="p">Search</button></div>
+<div id="sr"></div>
+<div class="grid" style="margin-top:10px">
+<div><label for="md">Input mode</label><select id="md"><option value="year">Historical year</option><option value="depth">Temporal depth</option></select></div>
+<div><label for="ty">Target year (negative = BCE)</label><input id="ty" type="number" step="any"></div>
+<div><label for="cy">Reference year</label><input id="cy" type="number" step="1"></div>
+<div><label for="lt">Local time duration</label><input id="lt" type="number" step="any" min="0"></div>
+<div><label for="un">Time unit</label><select id="un"><option value="1">seconds</option><option value="60">minutes</option><option value="3600">hours</option><option value="86400">days</option></select></div>
+<div><label for="pre">Black hole</label><select id="pre"><option value="4300000">Sagittarius A* (4.3×10⁶ M☉)</option><option value="6500000000">M87* (6.5×10⁹ M☉)</option><option value="21">Cygnus X-1 (≈21 M☉)</option><option value="10">Stellar, 10 M☉</option><option value="custom">Custom mass</option></select></div>
+<div><label for="ms">Mass (solar masses)</label><input id="ms" type="number" step="any" min="0"></div>
+<div style="grid-column:1/-1"><label for="dl">Temporal depth slider · d = (r−rs)/rs = <span id="dv"></span></label><input id="dl" type="range" min="-40" max="3" step="0.01"></div></div>
+<div class="row"><button id="go" class="p">CALCULATE</button><button id="rs">Reset</button>
+<select id="ex" aria-label="Preset experiments"><option value="">Preset experiments…</option><option value="newton">Newton 1687 · 1 s · Sgr A*</option><option value="ww2">WWII 1945 · 1 h · 10 M☉</option><option value="rome">Caesar 44 BCE · 1 min · M87*</option><option value="pyr">Great Pyramid · 1 day · Sgr A*</option><option value="dep">Depth mode d = 10⁻¹⁵</option></select></div>
+<div class="row"><input id="sn" placeholder="Experiment name" aria-label="Save name"><button id="sv">Save</button><select id="ld" aria-label="Saved experiments"></select><button id="lb">Load</button><button id="db">Delete</button></div>
+<div class="err" id="err" role="alert"></div></section>
+
+<section class="card"><h2>2 · Draggable historical timeline</h2>
+<div id="tlr" style="font-size:.85rem;margin-bottom:6px"></div>
+<div id="tl" aria-label="Drag to change the selected year; scroll to zoom"></div>
+<div class="row" style="margin-top:6px"><button id="zo" class="s">− Zoom out</button><button id="zi" class="s">+ Zoom in</button><span style="color:var(--mut);font-size:.8rem">Drag sideways to change the year · wheel or buttons to zoom · tap an event dot</span></div>
+<div id="ec" style="margin-top:6px"></div><div id="ch"></div><div class="info" id="info"></div></section>
+
+<section class="card"><h2>3 · Results — established GR on the Schwarzschild model</h2><div class="res" id="res"></div></section>
+
+<section class="card"><h2>4 · Interactive graphs</h2>
+<p style="color:var(--mut);font-size:.8rem">A and B: drag to pan, wheel/pinch to zoom, click to probe. Yellow = target, white triangle = probe, coloured diamonds = comparison periods.</p>
+<div class="charts">
+<div><b>A · Temporal depth vs historical time</b> <button class="s" onclick="rz(chA)">Reset zoom</button><div class="cbox"><canvas id="ca"></canvas></div></div>
+<div><b>B · Speed Time vs normalized depth</b> <button class="s" onclick="rz(chB)">Reset zoom</button><div class="cbox"><canvas id="cb"></canvas></div></div>
+<div><b>C · Outside vs local time</b><div class="cbox"><canvas id="cc"></canvas></div></div>
+<div><b>D · Required R, comparison periods</b><div class="cbox"><canvas id="cd"></canvas></div></div></div>
+<div class="info" id="pb" style="margin-top:12px"></div></section>
+
+<section class="card"><h2>5 · Historical comparison</h2>
+<div class="tw"><table id="cmp"></table></div>
+<div class="row"><button id="ac" class="s">Add current target</button><button id="ec" class="s">Load example set</button><button id="cc2" class="s">Clear</button></div>
+<div class="f">R = t_out / t_local &nbsp; d = 1/(R²−1) &nbsp; r−rs = rs·d</div></section>
+
+<section class="card"><h2>6 · Equations for the current calculation</h2><div id="eq"></div>
+<p><span class="badge b1">ESTABLISHED</span>Gravitational time dilation for a static observer: R = 1/√(1−rs/r), rs = 2GM/c².</p>
+<p><span class="badge b2">EXTRAPOLATION</span>Choosing R from the elapsed-time ratio and solving for r is an idealised inversion (non-rotating, uncharged hole, stationary observer, no tides). Years are calendar-year differences of 365.25 days.</p>
+<div class="note">A stationary observer this close to the horizon would need an enormous acceleration, and the distance can be far smaller than an atom. It is a mathematical result, not a safe physical depth.</div></section>
+
+<section class="card"><h2>7 · MRD Temporal Information Access (Theoretical)</h2>
+<p><span class="badge b3">SPECULATIVE</span>The MRD hypothesis models the universe as ordered information frames, with “temporal depth” as a proposed locator. Nothing here retrieves historical events or shows time travel; the panel only places your target in a hypothetical frame sequence using the numbers above.</p>
+<div class="pos" id="pos"></div><div class="res" id="mrd"></div></section>
+</div>
+<script>
+// ===== i18n (English / ไทย) =====
+const TH={
+'MRD – Speed Time Simulator':'MRD – เครื่องจำลอง Speed Time',
+'Interactive laboratory: every control below drives one shared calculation engine.':'ห้องทดลองเชิงโต้ตอบ: ทุกตัวควบคุมด้านล่างใช้เครื่องมือคำนวณร่วมกันตัวเดียว',
+'1 · Target & parameters':'1 · เป้าหมายและพารามิเตอร์','Search':'ค้นหา',
+'Search a year (1687, 44 BCE), person, event or era…':'ค้นหาปี (1687, 44 ก่อน ค.ศ., พ.ศ. 2230), บุคคล, เหตุการณ์ หรือยุค…',
+'Historical search':'ค้นหาประวัติศาสตร์','Input mode':'โหมดป้อนค่า','Historical year':'ปีประวัติศาสตร์','Temporal depth':'ความลึกเชิงเวลา',
+'Target year (negative = BCE)':'ปีเป้าหมาย (ค่าลบ = ก่อน ค.ศ.)','Reference year':'ปีอ้างอิง','Local time duration':'ระยะเวลาท้องถิ่น','Time unit':'หน่วยเวลา',
+'seconds':'วินาที','minutes':'นาที','hours':'ชั่วโมง','days':'วัน','Black hole':'หลุมดำ',
+'Sagittarius A* (4.3×10⁶ M☉)':'ซาจิทาเรียส A* (4.3×10⁶ M☉)','Cygnus X-1 (≈21 M☉)':'หงส์ X-1 (≈21 M☉)','Stellar, 10 M☉':'หลุมดำดาวฤกษ์ 10 M☉','Custom mass':'กำหนดมวลเอง',
+'Mass (solar masses)':'มวล (หน่วยมวลดวงอาทิตย์)','Temporal depth slider · d = (r−rs)/rs =':'แถบเลื่อนความลึกเชิงเวลา · d = (r−rs)/rs =',
+'CALCULATE':'คำนวณ','Reset':'รีเซ็ต','Preset experiments…':'การทดลองสำเร็จรูป…','Preset experiments':'การทดลองสำเร็จรูป',
+'Newton 1687 · 1 s · Sgr A*':'นิวตัน 1687 · 1 วินาที · Sgr A*','WWII 1945 · 1 h · 10 M☉':'สงครามโลกครั้งที่ 2 ค.ศ. 1945 · 1 ชม. · 10 M☉',
+'Caesar 44 BCE · 1 min · M87*':'ซีซาร์ 44 ก่อน ค.ศ. · 1 นาที · M87*','Great Pyramid · 1 day · Sgr A*':'มหาพีระมิด · 1 วัน · Sgr A*','Depth mode d = 10⁻¹⁵':'โหมดความลึก d = 10⁻¹⁵',
+'Experiment name':'ชื่อการทดลอง','Save name':'ชื่อที่บันทึก','Save':'บันทึก','Saved experiments':'การทดลองที่บันทึกไว้','Load':'โหลด','Delete':'ลบ','(no saved experiments)':'(ยังไม่มีการทดลองที่บันทึก)',
+'2 · Draggable historical timeline':'2 · ไทม์ไลน์ประวัติศาสตร์แบบลากได้','Drag to change the selected year; scroll to zoom':'ลากเพื่อเปลี่ยนปีที่เลือก เลื่อนล้อเพื่อซูม',
+'− Zoom out':'− ซูมออก','+ Zoom in':'+ ซูมเข้า','Drag sideways to change the year · wheel or buttons to zoom · tap an event dot':'ลากไปด้านข้างเพื่อเปลี่ยนปี · ใช้ล้อเมาส์หรือปุ่มเพื่อซูม · แตะจุดเหตุการณ์',
+'3 · Results — established GR on the Schwarzschild model':'3 · ผลลัพธ์ — สัมพัทธภาพทั่วไปที่ยืนยันแล้ว บนแบบจำลองชวาร์สชิลด์','4 · Interactive graphs':'4 · กราฟเชิงโต้ตอบ',
+'A and B: drag to pan, wheel/pinch to zoom, click to probe. Yellow = target, white triangle = probe, coloured diamonds = comparison periods.':'A และ B: ลากเพื่อเลื่อน เลื่อนล้อ/บีบนิ้วเพื่อซูม คลิกเพื่อตรวจค่า สีเหลือง = เป้าหมาย สามเหลี่ยมขาว = จุดตรวจ ข้าวหลามตัดสี = ช่วงเวลาที่เปรียบเทียบ',
+'A · Temporal depth vs historical time':'A · ความลึกเชิงเวลา เทียบกับเวลาในประวัติศาสตร์','Reset zoom':'รีเซ็ตซูม','B · Speed Time vs normalized depth':'B · Speed Time เทียบกับความลึกนอร์มัลไลซ์',
+'C · Outside vs local time':'C · เวลาภายนอก เทียบกับเวลาท้องถิ่น','D · Required R, comparison periods':'D · ค่า R ที่ต้องการของช่วงเวลาที่เปรียบเทียบ',
+'5 · Historical comparison':'5 · การเปรียบเทียบประวัติศาสตร์','Add current target':'เพิ่มเป้าหมายปัจจุบัน','Load example set':'โหลดชุดตัวอย่าง','Clear':'ล้าง',
+'6 · Equations for the current calculation':'6 · สมการของการคำนวณปัจจุบัน','ESTABLISHED':'ยืนยันแล้ว',
+'Gravitational time dilation for a static observer: R = 1/√(1−rs/r), rs = 2GM/c².':'การหน่วงเวลาจากแรงโน้มถ่วงสำหรับผู้สังเกตนิ่ง: R = 1/√(1−rs/r), rs = 2GM/c²',
+'EXTRAPOLATION':'การประมาณต่อขยาย','Choosing R from the elapsed-time ratio and solving for r is an idealised inversion (non-rotating, uncharged hole, stationary observer, no tides). Years are calendar-year differences of 365.25 days.':'การเลือก R จากอัตราส่วนเวลาที่ผ่านไปแล้วแก้หา r เป็นการผกผันแบบอุดมคติ (หลุมดำไม่หมุน ไม่มีประจุ ผู้สังเกตนิ่ง ไม่คิดแรงไทดัล) จำนวนปีคิดจากผลต่างปีปฏิทิน 365.25 วัน',
+'A stationary observer this close to the horizon would need an enormous acceleration, and the distance can be far smaller than an atom. It is a mathematical result, not a safe physical depth.':'ผู้สังเกตที่นิ่งอยู่ใกล้ขอบฟ้าเหตุการณ์ขนาดนี้ต้องใช้ความเร่งมหาศาล และระยะทางอาจเล็กกว่าอะตอมมาก นี่คือผลทางคณิตศาสตร์ ไม่ใช่ความลึกที่ปลอดภัยในทางกายภาพ',
+'7 · MRD Temporal Information Access (Theoretical)':'7 · การเข้าถึงข้อมูลเชิงเวลา MRD (เชิงทฤษฎี)','SPECULATIVE':'เชิงสมมติฐาน',
+'The MRD hypothesis models the universe as ordered information frames, with “temporal depth” as a proposed locator. Nothing here retrieves historical events or shows time travel; the panel only places your target in a hypothetical frame sequence using the numbers above.':'สมมติฐาน MRD จำลองเอกภพเป็นกรอบข้อมูลที่เรียงลำดับ โดยมี “ความลึกเชิงเวลา” เป็นตัวระบุตำแหน่งที่เสนอขึ้น ส่วนนี้ไม่ได้ดึงเหตุการณ์ในประวัติศาสตร์และไม่ได้แสดงการเดินทางข้ามเวลา เพียงวางเป้าหมายของคุณลงในลำดับกรอบสมมติโดยใช้ตัวเลขด้านบน',
+'BCE':'ก่อน ค.ศ.','CE':'ค.ศ.','Year':'ปี','Probe':'จุดตรวจ','Target':'เป้าหมาย','Outside':'ภายนอก','Local':'ท้องถิ่น','Era:':'ยุค:','Event':'เหตุการณ์','Nearest listed event':'เหตุการณ์ในรายการที่ใกล้ที่สุด',
+'Selected year:':'ปีที่เลือก:','window ≈':'ช่วงที่แสดง ≈','years':'ปี',
+'Fill in every field with a number.':'กรอกทุกช่องเป็นตัวเลข','Local time and mass must be greater than zero.':'เวลาท้องถิ่นและมวลต้องมากกว่าศูนย์','Target year must be earlier than the reference year.':'ปีเป้าหมายต้องอยู่ก่อนปีอ้างอิง',
+'Outside time must exceed local time (R > 1): shorten the local duration or pick an earlier year.':'เวลาภายนอกต้องมากกว่าเวลาท้องถิ่น (R > 1): ลดระยะเวลาท้องถิ่นหรือเลือกปีที่เก่ากว่า',
+'No match. Try a year such as 1687 or 44 BCE, or a name such as Newton.':'ไม่พบผลลัพธ์ ลองพิมพ์ปี เช่น 1687 หรือ 44 ก่อน ค.ศ. หรือชื่อ เช่น นิวตัน',
+'Years between target and reference':'จำนวนปีระหว่างเป้าหมายและปีอ้างอิง','Outside elapsed time':'เวลาภายนอกที่ผ่านไป','Local elapsed time':'เวลาท้องถิ่นที่ผ่านไป','Time dilation ratio R':'อัตราการหน่วงเวลา R',
+'Schwarzschild radius rs':'รัศมีชวาร์สชิลด์ rs','Distance from horizon r − rs':'ระยะจากขอบฟ้าเหตุการณ์ r − rs','Radial coordinate r':'พิกัดรัศมี r','Normalized depth (r − rs)/rs':'ความลึกนอร์มัลไลซ์ (r − rs)/rs',
+'(≈ rs; r − rs is below double precision)':'(≈ rs; r − rs ต่ำกว่าความแม่นยำของ double)','≈ rs (below double precision)':'≈ rs (ต่ำกว่าความแม่นยำของ double)',
+'Click any point on Graph A or B to probe its values.':'คลิกจุดใดก็ได้บนกราฟ A หรือ B เพื่อตรวจค่า','Probe position gives R ≤ 1 (no dilation).':'ตำแหน่งที่ตรวจให้ R ≤ 1 (ไม่มีการหน่วงเวลา)',
+'Set as target':'ตั้งเป็นเป้าหมาย','Add to comparison':'เพิ่มในการเปรียบเทียบ','Period':'ช่วงเวลา','Δ years':'Δ ปี','R ≤ 1: no dilation needed (n/a)':'R ≤ 1: ไม่ต้องหน่วงเวลา (ไม่มีค่า)','Remove':'ลบ',
+'Temporal offset from reference':'ส่วนต่างเวลาจากปีอ้างอิง','Position on timeline (Big Bang → reference)':'ตำแหน่งบนไทม์ไลน์ (บิกแบง → ปีอ้างอิง)',
+'Notional frames spanned (1 frame = local interval)':'จำนวนกรอบสมมติที่ครอบคลุม (1 กรอบ = ช่วงเวลาท้องถิ่น)','Status':'สถานะ','Hypothetical · no data retrieved':'เชิงสมมติฐาน · ไม่มีการดึงข้อมูล',
+'Year:':'ปี:','Outside:':'ภายนอก:','Local:':'ท้องถิ่น:','Depth r−rs:':'ความลึก r−rs:','Historical time difference (years)':'ผลต่างเวลาในประวัติศาสตร์ (ปี)','Elapsed time (s)':'เวลาที่ผ่านไป (วินาที)','Required R':'R ที่ต้องการ','r−rs vs years':'r−rs เทียบกับปี',
+'Isaac Newton':'ไอแซก นิวตัน','Napoleon':'นโปเลียน','World War II':'สงครามโลกครั้งที่สอง',
+'Neolithic / Prehistory':'ยุคหินใหม่ / ก่อนประวัติศาสตร์','Bronze Age':'ยุคสำริด','Classical Antiquity':'สมัยโบราณคลาสสิก','Middle Ages':'ยุคกลาง','Renaissance & Exploration':'ยุคเรอเนสซองส์และการสำรวจ','Scientific Revolution & Enlightenment':'การปฏิวัติวิทยาศาสตร์และยุคเรืองปัญญา','Age of Revolutions':'ยุคแห่งการปฏิวัติ','Industrial Age & World Wars':'ยุคอุตสาหกรรมและสงครามโลก','Atomic & Information Age':'ยุคปรมาณูและยุคข้อมูลข่าวสาร',
+'Farming spreads; first villages and early cities emerge.':'เกษตรกรรมแพร่หลาย หมู่บ้านและเมืองแรก ๆ เกิดขึ้น','Early states, writing, pyramids and river-valley civilisations.':'รัฐยุคแรก การเขียน พีระมิด และอารยธรรมลุ่มแม่น้ำ','Greek city-states, Rome, Han China and the Persian empires.':'นครรัฐกรีก โรม จีนราชวงศ์ฮั่น และจักรวรรดิเปอร์เซีย','Feudal Europe, the Islamic Golden Age, Song and Mongol Eurasia.':'ยุโรปสมัยฟิวดัล ยุคทองอิสลาม ราชวงศ์ซ่ง และยูเรเซียยุคมองโกล','Printing press, humanism and oceanic voyages.':'แท่นพิมพ์ มนุษยนิยม และการเดินเรือข้ามมหาสมุทร','Newton-era science and reason-driven reform.':'วิทยาศาสตร์ยุคนิวตันและการปฏิรูปด้วยเหตุผล','Political revolutions, Napoleonic wars, early industrialisation.':'การปฏิวัติทางการเมือง สงครามนโปเลียน และการเริ่มต้นอุตสาหกรรม','Mass industry, electricity, relativity and two world wars.':'อุตสาหกรรมขนาดใหญ่ ไฟฟ้า สัมพัทธภาพ และสงครามโลกสองครั้ง','Nuclear era, spaceflight, computers and the internet.':'ยุคนิวเคลียร์ การบินอวกาศ คอมพิวเตอร์ และอินเทอร์เน็ต',
+'Great Pyramid of Giza':'มหาพีระมิดแห่งกีซา','Built for Pharaoh Khufu in Old Kingdom Egypt.':'สร้างให้ฟาโรห์คูฟูในอียิปต์สมัยราชอาณาจักรเก่า',
+'First Olympic Games':'โอลิมปิกครั้งแรก','Traditional date of the first ancient Olympics.':'ปีตามประเพณีของโอลิมปิกโบราณครั้งแรก',
+'Trial of Socrates':'การพิพากษาโสกราตีส','Athens tries and executes the philosopher Socrates.':'เอเธนส์พิพากษาและประหารนักปรัชญาโสกราตีส',
+'Assassination of Julius Caesar':'การลอบสังหารจูเลียส ซีซาร์','Caesar is killed in the Senate, hastening the end of the Republic.':'ซีซาร์ถูกสังหารในสภาซีเนต เร่งให้สาธารณรัฐล่มสลาย',
+'Eruption of Vesuvius':'ภูเขาไฟเวสุเวียสระเบิด','Buries Pompeii and Herculaneum.':'กลบเมืองปอมเปอีและเฮอร์คิวลาเนียม',
+'Fall of the Western Roman Empire':'การล่มสลายของจักรวรรดิโรมันตะวันตก','Traditional end of the Western Roman Empire.':'จุดสิ้นสุดตามประเพณีของจักรวรรดิโรมันตะวันตก',
+'Norman Conquest':'การพิชิตของชาวนอร์มัน','William of Normandy wins at Hastings and takes the English crown.':'วิลเลียมแห่งนอร์มังดีชนะที่เฮสติงส์และขึ้นครองบัลลังก์อังกฤษ',
+'Magna Carta':'มหากฎบัตร','English barons force King John to accept limits on royal power.':'ขุนนางอังกฤษบีบให้พระเจ้าจอห์นยอมจำกัดพระราชอำนาจ',
+'Black Death reaches Europe':'กาฬโรคมาถึงยุโรป','A plague pandemic kills a large share of Europe’s population.':'โรคระบาดใหญ่คร่าชีวิตประชากรยุโรปจำนวนมาก',
+'Gutenberg’s printing press':'แท่นพิมพ์ของกูเทนเบิร์ก','Movable-type printing begins to spread in Europe.':'การพิมพ์ด้วยตัวพิมพ์เคลื่อนที่เริ่มแพร่หลายในยุโรป',
+'Columbus reaches the Americas':'โคลัมบัสถึงทวีปอเมริกา','The first of Columbus’s Atlantic voyages.':'การเดินทางข้ามแอตแลนติกครั้งแรกของโคลัมบัส',
+'Newton’s Principia':'หนังสือพรินกิเปียของนิวตัน','Isaac Newton publishes the laws of motion and universal gravitation.':'ไอแซก นิวตัน ตีพิมพ์กฎการเคลื่อนที่และกฎแรงโน้มถ่วงสากล',
+'US Declaration of Independence':'ปฏิญญาอิสรภาพสหรัฐฯ','Thirteen colonies declare independence from Britain.':'13 อาณานิคมประกาศเอกราชจากอังกฤษ',
+'French Revolution begins':'การปฏิวัติฝรั่งเศสเริ่มต้น','The Bastille falls and royal authority collapses.':'ป้อมบาสตีย์แตก อำนาจกษัตริย์พังทลาย',
+'Napoleon invades Russia':'นโปเลียนบุกรัสเซีย','Napoleon’s Grande Armée campaign ends in catastrophic retreat.':'การทัพของกองทัพใหญ่นโปเลียนจบลงด้วยการถอยทัพอันหายนะ',
+'Darwin’s Origin of Species':'กำเนิดสปีชีส์ของดาร์วิน','Presents evolution by natural selection.':'นำเสนอวิวัฒนาการโดยการคัดเลือกตามธรรมชาติ',
+'Einstein’s miracle year':'ปีมหัศจรรย์ของไอน์สไตน์','Einstein publishes special relativity and other landmark papers.':'ไอน์สไตน์ตีพิมพ์ทฤษฎีสัมพัทธภาพพิเศษและบทความสำคัญอื่น ๆ',
+'General Relativity':'ทฤษฎีสัมพัทธภาพทั่วไป','Einstein presents the field equations of general relativity.':'ไอน์สไตน์นำเสนอสมการสนามของสัมพัทธภาพทั่วไป',
+'End of World War II':'สิ้นสุดสงครามโลกครั้งที่สอง','World War II ends and the nuclear age begins.':'สงครามโลกครั้งที่สองสิ้นสุด ยุคนิวเคลียร์เริ่มต้น',
+'Apollo 11 Moon landing':'อะพอลโล 11 ลงจอดบนดวงจันทร์','The first humans walk on the Moon.':'มนุษย์ก้าวเดินบนดวงจันทร์เป็นครั้งแรก',
+'First website online':'เว็บไซต์แรกออนไลน์','The World Wide Web becomes publicly available.':'เวิลด์ไวด์เว็บเปิดให้สาธารณะใช้งาน',
+'Present':'ปัจจุบัน','The simulator’s default reference year.':'ปีอ้างอิงเริ่มต้นของเครื่องจำลอง','Big Bang & Cosmic Dark Ages':'บิกแบงและยุคมืดของจักรวาล','The universe expands and cools; light elements form before any stars shine.':'เอกภพขยายตัวและเย็นลง ธาตุเบาก่อตัวขึ้นก่อนที่ดาวดวงใดจะส่องแสง','Cosmic Dawn & First Galaxies':'รุ่งอรุณจักรวาลและกาแล็กซีแรก','The first stars ignite and galaxies assemble and grow.':'ดาวฤกษ์ดวงแรกจุดประกาย กาแล็กซีรวมตัวและเติบโต','Galactic Maturity':'ยุคกาแล็กซีเติบโตเต็มที่','Galaxies mature; stars forge heavier elements for later planets.':'กาแล็กซีเติบโตเต็มที่ ดาวฤกษ์สร้างธาตุหนักสำหรับดาวเคราะห์ในภายหลัง','Hadean Eon':'อีออนฮาเดียน','Earth forms and the Moon arises; the surface is molten and bombarded.':'โลกก่อตัวและเกิดดวงจันทร์ พื้นผิวหลอมเหลวและถูกชนถี่','Archean Eon':'อีออนอาร์เคียน','Oceans and continents form and the first microbial life appears.':'มหาสมุทรและทวีปก่อตัว และชีวิตจุลชีพแรกปรากฏ','Proterozoic Eon':'อีออนโพรเทอโรโซอิก','Oxygen rises and complex cells and the first multicellular life evolve.':'ออกซิเจนเพิ่มขึ้น เซลล์ซับซ้อนและสิ่งมีชีวิตหลายเซลล์กลุ่มแรกวิวัฒน์ขึ้น','Paleozoic Era':'มหายุคพาลีโอโซอิก','Animals diversify in the seas, then colonise land with plants and amphibians.':'สัตว์หลากหลายขึ้นในทะเล แล้วพืชและสัตว์สะเทินน้ำสะเทินบกขึ้นสู่ผืนดิน','Mesozoic Era (Age of Dinosaurs)':'มหายุคมีโซโซอิก (ยุคไดโนเสาร์)','Dinosaurs dominate land; mammals and birds emerge.':'ไดโนเสาร์ครองแผ่นดิน สัตว์เลี้ยงลูกด้วยนมและนกปรากฏ','Cenozoic Era (Age of Mammals)':'มหายุคซีโนโซอิก (ยุคสัตว์เลี้ยงลูกด้วยนม)','Mammals diversify after the dinosaurs; primates and hominins arise.':'สัตว์เลี้ยงลูกด้วยนมหลากหลายขึ้นหลังไดโนเสาร์ ไพรเมตและมนุษย์ยุคแรกถือกำเนิด','Stone Age (Paleolithic)':'ยุคหินเก่า (พาลีโอลิทิก)','Hominins make stone tools; Homo sapiens spreads across the world.':'มนุษย์ยุคแรกทำเครื่องมือหิน โฮโมเซเปียนส์แพร่กระจายทั่วโลก','Big Bang':'บิกแบง','The universe begins expanding from an extremely hot, dense state.':'เอกภพเริ่มขยายตัวจากสภาวะที่ร้อนและหนาแน่นยิ่งยวด','First stars and galaxies':'ดาวและกาแล็กซีกลุ่มแรก','The first stars and galaxies form a few hundred million years after the Big Bang.':'ดาวฤกษ์และกาแล็กซีกลุ่มแรกก่อตัวหลังบิกแบงไม่กี่ร้อยล้านปี','Solar System forms':'ระบบสุริยะก่อตัว','The Sun and planets condense from a collapsing cloud of gas and dust.':'ดวงอาทิตย์และดาวเคราะห์ควบแน่นจากกลุ่มก๊าซและฝุ่นที่ยุบตัว','Earth forms':'โลกก่อตัว','Earth accretes; soon after, a giant impact forms the Moon.':'โลกรวมตัวขึ้น และไม่นานหลังจากนั้นการพุ่งชนครั้งใหญ่ทำให้เกิดดวงจันทร์','Earliest life':'ชีวิตแรกเริ่ม','Microbial life is firmly established; the oldest widely accepted fossils date to about this time.':'จุลชีพมีอยู่อย่างมั่นคง ซากดึกดำบรรพ์เก่าแก่ที่สุดที่ยอมรับกันกว้างขวางมีอายุราวนี้','Great Oxidation Event':'เหตุการณ์ออกซิเดชันครั้งใหญ่','Photosynthetic microbes raise atmospheric oxygen.':'จุลชีพสังเคราะห์แสงทำให้ออกซิเจนในบรรยากาศเพิ่มขึ้น','Cambrian explosion':'การระเบิดของสิ่งมีชีวิตยุคแคมเบรียน','Most major animal groups appear in the fossil record.':'สัตว์กลุ่มใหญ่ส่วนใหญ่ปรากฏในบันทึกซากดึกดำบรรพ์','Permian mass extinction':'การสูญพันธุ์ครั้งใหญ่ยุคเพอร์เมียน','The largest known mass extinction wipes out most marine species.':'การสูญพันธุ์หมู่ครั้งใหญ่ที่สุดที่รู้จัก ทำลายสัตว์ทะเลส่วนใหญ่','Dinosaurs appear':'ไดโนเสาร์ปรากฏ','The earliest known dinosaurs appear in the Late Triassic.':'ไดโนเสาร์กลุ่มแรกที่รู้จักปรากฏในปลายยุคไทรแอสซิก','Dinosaur extinction':'ไดโนเสาร์สูญพันธุ์','An asteroid impact and volcanism end the non-avian dinosaurs.':'การชนของอุกกาบาตและภูเขาไฟปะทุทำให้ไดโนเสาร์ที่ไม่ใช่นกสูญพันธุ์','First stone tools':'เครื่องมือหินแรก','Early hominins make the Oldowan stone tools.':'มนุษย์ยุคแรกทำเครื่องมือหินแบบโอลโดวัน','Homo sapiens emerges':'มนุษย์โฮโมเซเปียนส์ถือกำเนิด','The oldest known Homo sapiens fossils date to roughly this time.':'ฟอสซิลโฮโมเซเปียนส์ที่เก่าแก่ที่สุดที่รู้จักมีอายุราวนี้','Earliest known cave art':'ภาพเขียนถ้ำที่เก่าแก่ที่สุดที่รู้จัก','Figurative cave paintings appear, such as those in Sulawesi.':'ภาพวาดเชิงรูปธรรมในถ้ำปรากฏขึ้น เช่นที่เกาะซูลาเวซี','Start of farming':'จุดเริ่มต้นของเกษตรกรรม','Agriculture begins to take hold in the Fertile Crescent.':'เกษตรกรรมเริ่มหยั่งรากในดินแดนพระจันทร์เสี้ยวอันอุดมสมบูรณ์','Invention of writing':'การประดิษฐ์ตัวอักษร','Cuneiform writing emerges in Sumer.':'ตัวอักษรรูปลิ่มเกิดขึ้นในสุเมเรียน','billion years ago':'พันล้านปีก่อน','million years ago':'ล้านปีก่อน'};
+let L='en';try{L=localStorage.getItem('mrd-lang')||((navigator.language||'').slice(0,2)==='th'?'th':'en')}catch(e){L=(navigator.language||'').slice(0,2)==='th'?'th':'en'}
+const t=s=>L==='th'&&TH[s]||s;
+// Collect static text once, so applyStatic() can re-translate the whole page on language switch
+const SN=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+for(let n;n=w.nextNode();){if(n.parentNode.tagName!=='SCRIPT'&&n.nodeValue.trim())SN.push({n,o:n.nodeValue.trim(),a:n.nodeValue.match(/^\s*/)[0],b:n.nodeValue.match(/\s*$/)[0]})}
+const SA=[...document.querySelectorAll('[placeholder],[aria-label]')].flatMap(e=>['placeholder','aria-label'].filter(k=>e.hasAttribute(k)).map(k=>({e,k,o:e.getAttribute(k)})));
+function applyStatic(){SN.forEach(x=>x.n.nodeValue=x.a+t(x.o)+x.b);SA.forEach(x=>x.e.setAttribute(x.k,t(x.o)));document.documentElement.lang=L;document.title=t('MRD – Speed Time Simulator');document.getElementById('lg').textContent=L==='th'?'English':'ภาษาไทย'}
+// ===== Constants (SI) =====
+const G=6.67430e-11,C=299792458,MSUN=1.98847e30,YEAR=365.25*86400;
+const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const f=x=>{if(!isFinite(x))return'—';const a=Math.abs(x);return(a!==0&&(a<1e-3||a>=1e6))?x.toExponential(4):''+(+x.toPrecision(7))};
+const fy=y=>{if(y<=-1e6){const g=y<=-1e9;return +(-y/(g?1e9:1e6)).toPrecision(3)+' '+t(g?'billion years ago':'million years ago')}return y<0?Math.round(-y)+' '+t('BCE'):Math.round(y)+' '+t('CE')};
+const tk=v=>{const a=Math.abs(v);return a>=1e9?+(v/1e9).toPrecision(4)+'B':a>=1e6?+(v/1e6).toPrecision(4)+'M':a>=1e5?+(v/1e3).toPrecision(4)+'k':v};
+const PAL=['#f472b6','#34d399','#f97316','#60a5fa','#e879f9','#facc15','#4ade80'];
+// ===== Historical data: [from,to,name,colour,blurb] =====
+const ERAS=[[-13800000000,-13600000000,'Big Bang & Cosmic Dark Ages','#1a1030','The universe expands and cools; light elements form before any stars shine.'],[-13600000000,-10000000000,'Cosmic Dawn & First Galaxies','#241a4a','The first stars ignite and galaxies assemble and grow.'],[-10000000000,-4600000000,'Galactic Maturity','#1b2a5a','Galaxies mature; stars forge heavier elements for later planets.'],[-4600000000,-4000000000,'Hadean Eon','#4a1a12','Earth forms and the Moon arises; the surface is molten and bombarded.'],[-4000000000,-2500000000,'Archean Eon','#3a2a12','Oceans and continents form and the first microbial life appears.'],[-2500000000,-539000000,'Proterozoic Eon','#123a3a','Oxygen rises and complex cells and the first multicellular life evolve.'],[-539000000,-252000000,'Paleozoic Era','#12402a','Animals diversify in the seas, then colonise land with plants and amphibians.'],[-252000000,-66000000,'Mesozoic Era (Age of Dinosaurs)','#3a4a12','Dinosaurs dominate land; mammals and birds emerge.'],[-66000000,-2600000,'Cenozoic Era (Age of Mammals)','#4a3a12','Mammals diversify after the dinosaurs; primates and hominins arise.'],[-2600000,-10000,'Stone Age (Paleolithic)','#3a2a3a','Hominins make stone tools; Homo sapiens spreads across the world.'],[-10000,-3000,'Neolithic / Prehistory','#16324a','Farming spreads; first villages and early cities emerge.'],[-3000,-1200,'Bronze Age','#3a2a5a','Early states, writing, pyramids and river-valley civilisations.'],[-1200,476,'Classical Antiquity','#164a45','Greek city-states, Rome, Han China and the Persian empires.'],[476,1400,'Middle Ages','#4a3a16','Feudal Europe, the Islamic Golden Age, Song and Mongol Eurasia.'],[1400,1600,'Renaissance & Exploration','#4a1f33','Printing press, humanism and oceanic voyages.'],[1600,1789,'Scientific Revolution & Enlightenment','#1f3d5a','Newton-era science and reason-driven reform.'],[1789,1870,'Age of Revolutions','#4a2a1a','Political revolutions, Napoleonic wars, early industrialisation.'],[1870,1945,'Industrial Age & World Wars','#2a2a40','Mass industry, electricity, relativity and two world wars.'],[1945,10000,'Atomic & Information Age','#12404f','Nuclear era, spaceflight, computers and the internet.']];
+// [year, name, keywords, description]
+const EV=[[-13800000000,'Big Bang','origin universe cosmology','The universe begins expanding from an extremely hot, dense state.'],[-13500000000,'First stars and galaxies','cosmic dawn jwst','The first stars and galaxies form a few hundred million years after the Big Bang.'],[-4600000000,'Solar System forms','sun planets nebula','The Sun and planets condense from a collapsing cloud of gas and dust.'],[-4540000000,'Earth forms','planet moon','Earth accretes; soon after, a giant impact forms the Moon.'],[-3500000000,'Earliest life','microbes fossil stromatolite','Microbial life is firmly established; the oldest widely accepted fossils date to about this time.'],[-2400000000,'Great Oxidation Event','oxygen cyanobacteria','Photosynthetic microbes raise atmospheric oxygen.'],[-539000000,'Cambrian explosion','animals trilobite','Most major animal groups appear in the fossil record.'],[-252000000,'Permian mass extinction','great dying','The largest known mass extinction wipes out most marine species.'],[-233000000,'Dinosaurs appear','triassic reptiles','The earliest known dinosaurs appear in the Late Triassic.'],[-66000000,'Dinosaur extinction','chicxulub asteroid k-pg','An asteroid impact and volcanism end the non-avian dinosaurs.'],[-2600000,'First stone tools','oldowan hominin','Early hominins make the Oldowan stone tools.'],[-300000,'Homo sapiens emerges','human africa','The oldest known Homo sapiens fossils date to roughly this time.'],[-50000,'Earliest known cave art','painting sulawesi','Figurative cave paintings appear, such as those in Sulawesi.'],[-10000,'Start of farming','neolithic agriculture','Agriculture begins to take hold in the Fertile Crescent.'],[-3200,'Invention of writing','cuneiform sumer','Cuneiform writing emerges in Sumer.'],[-2560,'Great Pyramid of Giza','pharaoh khufu egypt','Built for Pharaoh Khufu in Old Kingdom Egypt.'],[-776,'First Olympic Games','greece olympics','Traditional date of the first ancient Olympics.'],[-399,'Trial of Socrates','philosophy athens plato','Athens tries and executes the philosopher Socrates.'],[-44,'Assassination of Julius Caesar','rome caesar','Caesar is killed in the Senate, hastening the end of the Republic.'],[79,'Eruption of Vesuvius','pompeii','Buries Pompeii and Herculaneum.'],[476,'Fall of the Western Roman Empire','rome','Traditional end of the Western Roman Empire.'],[1066,'Norman Conquest','hastings william','William of Normandy wins at Hastings and takes the English crown.'],[1215,'Magna Carta','england king john','English barons force King John to accept limits on royal power.'],[1347,'Black Death reaches Europe','plague pandemic','A plague pandemic kills a large share of Europe’s population.'],[1440,'Gutenberg’s printing press','printing movable type','Movable-type printing begins to spread in Europe.'],[1492,'Columbus reaches the Americas','columbus voyage','The first of Columbus’s Atlantic voyages.'],[1687,'Newton’s Principia','isaac newton gravity physics','Isaac Newton publishes the laws of motion and universal gravitation.'],[1776,'US Declaration of Independence','america revolution','Thirteen colonies declare independence from Britain.'],[1789,'French Revolution begins','france bastille','The Bastille falls and royal authority collapses.'],[1812,'Napoleon invades Russia','napoleon','Napoleon’s Grande Armée campaign ends in catastrophic retreat.'],[1859,'Darwin’s Origin of Species','evolution charles darwin','Presents evolution by natural selection.'],[1905,'Einstein’s miracle year','albert einstein special relativity','Einstein publishes special relativity and other landmark papers.'],[1915,'General Relativity','albert einstein gravity','Einstein presents the field equations of general relativity.'],[1945,'End of World War II','ww2 wwii world war','World War II ends and the nuclear age begins.'],[1969,'Apollo 11 Moon landing','nasa space','The first humans walk on the Moon.'],[1991,'First website online','internet web berners-lee cern','The World Wide Web becomes publicly available.'],[2026,'Present','today now reference','The simulator’s default reference year.']];
+const eraOf=y=>ERAS.find(e=>y>=e[0]&&y<e[1])||ERAS[0];
+
+// ===== State & the ONE shared calculation engine =====
+const D={ty:1687,cy:2026,lt:1,unit:1,ms:4.3e6,mode:'year',dl:-20,span:800,probe:null,
+ cmp:[{l:'Isaac Newton',y:1687},{l:'Napoleon',y:1812},{l:'World War II',y:1945},{l:'Present',y:2026}]};
+const clone=o=>JSON.parse(JSON.stringify(o));let S=clone(D);
+/* solve(): from EITHER elapsed years OR temporal depth d, derive everything:
+   rs = 2GM/c²   R = t_out/t_local   d = (r−rs)/rs = 1/(R²−1)   ⇔   R = √(1+1/d)   r−rs = rs·d */
+function solve(S,o){const inside=S.lt*S.unit,rs=2*G*S.ms*MSUN/(C*C);let R,depth,years;
+ if(o.depth!=null){depth=o.depth;R=Math.sqrt(1+1/depth);years=R*inside/YEAR}
+ else{years=o.years;R=years*YEAR/inside;depth=R>1?1/((R-1)*(R+1)):NaN}  // (R−1)(R+1) keeps precision near R≈1
+ return{years,year:S.cy-years,outside:years*YEAR,inside,R,depth,rs,dr:depth*rs,r:rs*(1+depth),ok:R>1&&isFinite(depth)}}
+const cur=()=>S.mode==='depth'?solve(S,{depth:Math.pow(10,S.dl)}):solve(S,{years:S.cy-S.ty});
+function validate(){if(![S.cy,S.lt,S.ms,S.ty,S.dl].every(isFinite))returnt('Fill in every field with a number.');
+ if(S.lt<=0||S.ms<=0)returnt('Local time and mass must be greater than zero.');
+ if(S.mode==='year'){if(S.ty>=S.cy)returnt('Target year must be earlier than the reference year.');
+  if(!((S.cy-S.ty)*YEAR/(S.lt*S.unit)>1))returnt('Outside time must exceed local time (R > 1): shorten the local duration or pick an earlier year.')}return''}
+
+// ===== Actions =====
+const setYear=y=>{S.mode='year';S.ty=y;update()},pick=i=>setYear(EV[i][0]);
+const jumpEra=i=>{const e=ERAS[i],lo=e[0],hi=Math.min(e[1],S.cy);S.span=clamp((hi-lo)*1.2,4,1.5e10);setYear(Math.round((lo+hi)/2))};
+const addCmp=(l,y)=>{S.cmp.push({l,y});update()},rmCmp=i=>{S.cmp.splice(i,1);update()};
+const rz=c=>c.resetZoom&&c.resetZoom();
+function search(){const q=$('q').value.trim();if(!q)return;$('sr').innerHTML='';
+ const m=q.match(/^(-?\d+)\s*(bce|bc|ce|ad|ค\.ศ\.|ก่อน\s*ค\.ศ\.|พ\.ศ\.)?$/i);if(m){let y=+m[1];const u=(m[2]||'').toLowerCase();if(/^(b|ก่อน)/.test(u))y=-Math.abs(y);else if(u==='พ.ศ.')y-=543;return setYear(y)}
+ const l=q.toLowerCase(),r=EV.map((e,i)=>[e,i]).filter(([e])=>(e[1]+' '+e[2]+' '+t(e[1])).toLowerCase().includes(l)),er=ERAS.filter(e=>(e[2]+' '+t(e[2])).toLowerCase().includes(l));
+ $('sr').innerHTML=r.map(([e,i])=>`<button class="s" onclick="pick(${i})">${fy(e[0])} · ${t(e[1])}</button>`).join('')+er.map(e=>`<button class="s" onclick="jumpEra(${ERAS.indexOf(e)})">${t('Era:')} ${t(e[2])}</button>`).join('')||`<div class="info">${t('No match. Try a year such as 1687 or 44 BCE, or a name such as Newton.')}</div>`;
+ if(r.length)pick(r[0][1])}
+$('sb').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')search()};
+
+// ===== Inputs =====
+const rd=()=>{S.cy=+$('cy').value;S.lt=+$('lt').value;S.unit=+$('un').value;S.ms=+$('ms').value;update()};
+['cy','lt','un','ms'].forEach(id=>$(id).oninput=rd);
+$('ty').oninput=()=>{S.mode='year';S.ty=+$('ty').value;update()};
+$('md').onchange=()=>{S.mode=$('md').value;update()};
+$('dl').oninput=()=>{S.mode='depth';S.dl=+$('dl').value;update()};
+$('pre').onchange=()=>{if($('pre').value==='custom')$('ms').focus();else{S.ms=+$('pre').value;update()}};
+$('go').onclick=()=>{rd()};$('rs').onclick=()=>{S=clone(D);update()};
+const EX={newton:{ty:1687,unit:1,ms:4.3e6},ww2:{ty:1945,unit:3600,ms:10},rome:{ty:-44,unit:60,ms:6.5e9},pyr:{ty:-2560,unit:86400,ms:4.3e6},dep:{mode:'depth',dl:-15,unit:1,ms:4.3e6}};
+$('ex').onchange=()=>{const e=EX[$('ex').value];if(e)S=Object.assign(clone(D),{cmp:S.cmp,lt:1},e);$('ex').value='';update()};
+// ===== Save / load (localStorage, in-memory fallback) =====
+let mem={};const store={get(){try{return JSON.parse(localStorage.getItem('mrd-saves')||'{}')}catch(e){return mem}},set(o){mem=o;try{localStorage.setItem('mrd-saves',JSON.stringify(o))}catch(e){}}};
+function saves(){$('ld').innerHTML=Object.keys(store.get()).map(k=>`<option>${k}</option>`).join('')||`<option value="">${t('(no saved experiments)')}</option>`}
+$('sv').onclick=()=>{const o=store.get(),n=$('sn').value.trim()||'Experiment '+(Object.keys(o).length+1);o[n]=clone(S);store.set(o);saves();$('ld').value=n};
+$('lb').onclick=()=>{const s=store.get()[$('ld').value];if(s){S=Object.assign(clone(D),s);update()}};
+$('db').onclick=()=>{const o=store.get();delete o[$('ld').value];store.set(o);saves()};
+
+// ===== Timeline: the selected year is the centre; dragging pans the history window =====
+const tl=$('tl');let dr=null;
+function drawTL(){if(!isFinite(S.ty))return;const W=S.span,lo=S.ty-W/2,x=y=>(y-lo)/W*100;let h='';
+ ERAS.forEach(e=>{const a=Math.max(e[0],lo),b=Math.min(e[1],lo+W);if(b>a)h+=`<div class="band" style="left:${x(a)}%;width:${x(b)-x(a)}%;background:${e[3]}" title="${t(e[2])}">${t(e[2])}</div>`});
+ const raw=W/6,p=Math.pow(10,Math.floor(Math.log10(raw))),st=[1,2,5,10].map(m=>m*p).find(s=>s>=raw);
+ for(let t=Math.ceil(lo/st)*st;t<=lo+W;t+=st)h+=`<div class="tick" style="left:${x(t)}%"><i>${tk(t)}</i></div>`;
+ EV.forEach((e,i)=>{if(e[0]>=lo&&e[0]<=lo+W)h+=`<b class="ev" data-i="${i}" style="left:${x(e[0])}%;top:${56+i%3*20}px" title="${fy(e[0])}: ${t(e[1])}">${t(e[1])}</b>`});
+ tl.innerHTML=h+'<div class="cur"></div>'}
+tl.onpointerdown=e=>{const t=e.target.closest('.ev');if(t)return pick(+t.dataset.i);dr={x:e.clientX,y:S.ty};tl.setPointerCapture(e.pointerId);tl.style.cursor='grabbing'};
+tl.onpointermove=e=>{if(dr)setYear(Math.round(clamp(dr.y-(e.clientX-dr.x)/tl.clientWidth*S.span,-1.4e10,S.cy-1)))};
+tl.onpointerup=tl.onpointercancel=()=>{dr=null;tl.style.cursor='grab'};
+const zoomTL=k=>{S.span=clamp(S.span*k,4,1.5e10);update()};
+tl.onwheel=e=>{e.preventDefault();zoomTL(e.deltaY>0?1.25:.8)};$('zi').onclick=()=>zoomTL(.5);$('zo').onclick=()=>zoomTL(2);
+const drawChips=()=>{$('ec').innerHTML=ERAS.map((e,i)=>`<button class="s" style="border-color:var(--vi)" onclick="jumpEra(${i})">${t(e[2])}</button>`).join('');$('ch').innerHTML=EV.map((e,i)=>`<button class="s" onclick="pick(${i})">${fy(e[0])} · ${t(e[1])}</button>`).join('')};drawChips();
+function drawInfo(){const y=Math.round(S.ty),e=eraOf(y),n=EV.reduce((a,b)=>Math.abs(b[0]-y)<Math.abs(a[0]-y)?b:a),d=Math.abs(n[0]-y);
+ $('info').innerHTML=`<b>${fy(y)}</b> · ${t(e[2])} — ${t(e[4])}<br><i>${t(d?'Nearest listed event':'Event')}: ${t(n[1])} (${fy(n[0])})</i> — ${t(n[3])}`;
+ $('tlr').innerHTML=`${t('Selected year:')} <b style="color:var(--cy)">${fy(y)}</b> · ${t('window ≈')} ${f(S.span)} ${t('years')}`}
+
+// ===== Charts =====
+Chart.defaults.color='#8b9bc4';Chart.defaults.borderColor='#1f2f55';
+const logAx=t=>({type:'logarithmic',title:{display:true,text:t}}),logSpace=(a,b,n)=>Array.from({length:n},(_,i)=>a*Math.pow(b/a,i/(n-1)));
+const zoomOpt={zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},pan:{enabled:true,mode:'xy',onPanComplete:({chart})=>{chart._pt=Date.now()}}};
+const tip=fn=>({callbacks:{title:()=>'',label:c=>{const o=fn(c.parsed.x);return o.ok?[`${t('Year:')} ${fy(o.year)}`,`${t('Outside:')} ${f(o.outside)} s`,`${t('Local:')} ${f(o.inside)} s`,`Speed Time R: ${f(o.R)}`,`${t('Depth r−rs:')} ${f(o.dr)} m`,`(r−rs)/rs: ${f(o.depth)}`]:'R ≤ 1'}}});
+const scat=(id,xt,yt,fn,toYears)=>new Chart($(id),{type:'scatter',data:{datasets:[]},options:{maintainAspectRatio:false,animation:false,scales:{x:logAx(xt),y:logAx(yt)},
+ plugins:{legend:{position:'bottom',labels:{boxWidth:8,usePointStyle:true,font:{size:10}}},zoom:zoomOpt,tooltip:tip(fn)},
+ onClick:(ev,el,ch)=>{if(Date.now()-(ch._pt||0)<300)return;S.probe=toYears(ch.scales.x.getValueForPixel(ev.x));update()}}});
+const bar=(id,h,t)=>new Chart($(id),{type:'bar',data:{labels:[],datasets:[{data:[]}]},options:{indexAxis:h?'y':'x',maintainAspectRatio:false,animation:false,plugins:{legend:{display:false}},scales:{[h?'x':'y']:logAx(t)}}});
+const chA=scat('ca','Historical time difference (years)','r − rs (m)',y=>solve(S,{years:y}),y=>y);
+const chB=scat('cb','(r − rs)/rs','Time dilation ratio R',d=>solve(S,{depth:d}),d=>solve(S,{depth:d}).years);
+const chC=bar('cc',true,'Elapsed time (s)'),chD=bar('cd',false,'Required R');
+const mkpt=(l,x,y,c,st,r)=>({label:l,data:[{x,y}],showLine:false,pointStyle:st,pointRadius:r,backgroundColor:c,borderColor:'#fff',borderWidth:1.5});
+function drawCharts(o){chA.options.scales.x.title.text=t('Historical time difference (years)');chB.options.scales.y.title.text=t('Time dilation ratio R');chC.options.scales.x.title.text=t('Elapsed time (s)');chD.options.scales.y.title.text=t('Required R');const ins=o.inside,ys=logSpace(1e-3,Math.max(1e10,o.years*10),70),
+ cA=ys.filter(y=>y*YEAR/ins>1).map(y=>{const R=y*YEAR/ins;return{x:y,y:o.rs/((R-1)*(R+1))}}),cB=logSpace(1e-40,1e3,80).map(d=>({x:d,y:Math.sqrt(1+1/d)})),
+ cm=S.cmp.map((c,i)=>[c,solve(S,{years:S.cy-c.y}),i]).filter(a=>a[1].ok),pr=S.probe!=null?solve(S,{years:S.probe}):null;
+ const mk=(curve,col,lab,X,Y)=>[{label:lab,data:curve,borderColor:col,pointRadius:0,showLine:true,tension:.2},mkpt(t('Target'),X(o),Y(o),'#fbbf24','circle',9),
+  ...(pr&&pr.ok?[mkpt(t('Probe'),X(pr),Y(pr),'#fff','triangle',8)]:[]),...cm.map(([c,q,i])=>mkpt(t(c.l),X(q),Y(q),PAL[i%7],'rectRot',7))];
+ chA.data.datasets=mk(cA,'#22d3ee',t('r−rs vs years'),q=>q.years,q=>q.dr);chB.data.datasets=mk(cB,'#a78bfa','R(d)',q=>q.depth,q=>q.R);
+ chC.data={labels:[t('Outside'),t('Local')],datasets:[{data:[o.outside,o.inside],backgroundColor:['#a78bfa','#22d3ee']}]};
+ const cs=S.cmp.map(c=>solve(S,{years:S.cy-c.y}));chD.data={labels:S.cmp.map(c=>t(c.l)),datasets:[{data:cs.map(q=>q.ok?q.R:null),backgroundColor:S.cmp.map((c,i)=>PAL[i%7])}]};
+ [chA,chB,chC,chD].forEach(c=>c.update('none'))}
+
+// ===== Panels =====
+const card=(l,v,c='')=>`<div class="r"><small>${l}</small><b class="${c}">${v}</b></div>`;
+function drawRes(o){$('res').innerHTML=[card(t('Years between target and reference'),f(o.years)+' '+t('years')),card(t('Outside elapsed time'),f(o.outside)+' s'),card(t('Local elapsed time'),f(o.inside)+' s','v'),card(t('Time dilation ratio R'),f(o.R),'v'),card(t('Schwarzschild radius rs'),f(o.rs)+' m'),card(t('Distance from horizon r − rs'),f(o.dr)+' m','v'),card(t('Radial coordinate r'),o.dr<o.rs*1e-15?f(o.rs)+' m '+t('(≈ rs; r − rs is below double precision)'):f(o.r)+' m'),card(t('Normalized depth (r − rs)/rs'),f(o.depth),'v')].join('')}
+function drawProbe(){const el=$('pb');if(S.probe==null){el.innerHTML=t('Click any point on Graph A or B to probe its values.');return}
+ const o=solve(S,{years:S.probe});if(!o.ok){el.innerHTML=t('Probe position gives R ≤ 1 (no dilation).');return}
+ el.innerHTML=`<b>${t('Probe')}</b> — R = t_out/t_local<div class="res" style="margin-top:6px">${card(t('Year'),fy(o.year))+card(t('Outside'),f(o.outside)+' s')+card(t('Local'),f(o.inside)+' s')+card(t('R'),f(o.R),'v')+card(t('r − rs'),f(o.dr)+' m','v')+card(t('(r−rs)/rs'),f(o.depth))}</div><button class="s" onclick="setYear(${o.year})">${t('Set as target')}</button><button class="s" onclick="addCmp('${t('Probe')} ${fy(o.year)}',${o.year})">${t('Add to comparison')}</button>`}
+function drawCmp(){$('cmp').innerHTML=`<tr><th>${t('Period')}<th>${t('Year')}<th>${t('Δ years')}<th>t_out (s)<th>R<th>r−rs (m)<th>(r−rs)/rs<th></tr>`+S.cmp.map((c,i)=>{const o=solve(S,{years:S.cy-c.y});
+ return`<tr><td><i style="color:${PAL[i%7]}">◆</i> ${t(c.l)}<td>${fy(c.y)}`+(o.ok?`<td>${f(o.years)}<td>${f(o.outside)}<td>${f(o.R)}<td>${f(o.dr)}<td>${f(o.depth)}`:'<td colspan=5>'+t('R ≤ 1: no dilation needed (n/a)'))+`<td><button class="s" onclick="rmCmp(${i})" aria-label="${t('Remove')}">×</button></tr>`}).join('')}
+function drawEq(o){const d=S.mode==='depth';$('eq').innerHTML=[`rs = 2GM/c² = 2·${f(G)}·(${f(S.ms)}·${f(MSUN)})/${f(C*C)} = ${f(o.rs)} m`,
+ d?`d = 10^${S.dl.toFixed(2)} = ${f(o.depth)} &nbsp; R = √(1+1/d) = ${f(o.R)}`:`t_out = Δyears × 3.15576×10⁷ s = ${f(o.years)} × 3.15576×10⁷ = ${f(o.outside)} s &nbsp; R = t_out/t_local = ${f(o.outside)}/${f(o.inside)} = ${f(o.R)}`,
+ d?`t_out = R·t_local = ${f(o.outside)} s → Δyears = ${f(o.years)} → year ${fy(o.year)}`:`d = (r−rs)/rs = 1/(R²−1) = ${f(o.depth)}`,`r − rs = rs/(R²−1) = ${f(o.dr)} m`,`r = rs + (r−rs) = ${o.dr<o.rs*1e-15?t('≈ rs (below double precision)'):f(o.r)+' m'}`].map(s=>`<div class="f">${s}</div>`).join('')}
+function drawMRD(o){const lo=-13.8e9,p=clamp((S.ty-lo)/(S.cy-lo)*100,0,100);$('pos').innerHTML=`<i style="left:${p}%"></i>`;
+ $('mrd').innerHTML=card(t('Temporal offset from reference'),f(o.years)+' '+t('years'))+card(t('Position on timeline (Big Bang → reference)'),f(p)+' %')+card(t('Notional frames spanned (1 frame = local interval)'),f(o.R),'v')+card(t('Status'),t('Hypothetical · no data retrieved'))}
+function sync(o){const a=document.activeElement,set=(id,v)=>a!==$(id)&&($(id).value=v);
+ set('ty',+(+S.ty).toFixed(2));set('cy',S.cy);set('lt',S.lt);set('un',S.unit);set('ms',S.ms);set('md',S.mode);set('dl',clamp(S.dl,-40,3));
+ if(a!==$('pre'))$('pre').value=[...$('pre').options].some(x=>+x.value===S.ms)?S.ms:'custom';
+ $('dv').textContent=`${f(o.depth)} (log₁₀ = ${S.dl.toFixed(2)})`}
+// ===== Master update: every control ends here, so all views stay in sync =====
+function update(){const e=validate();$('err').textContent=e;if(e){drawTL();if(isFinite(S.ty))drawInfo();return}
+ const o=cur();if(S.mode==='depth')S.ty=o.year;else S.dl=Math.log10(o.depth);
+ sync(o);drawTL();drawInfo();drawRes(o);drawCharts(o);drawCmp();drawEq(o);drawMRD(o);drawProbe()}
+$('ac').onclick=()=>{const y=Math.round(S.ty);addCmp(EV.find(e=>e[0]===y)?.[1]||t('Year')+' '+fy(y),S.ty)};
+$('ec').onclick=()=>{S.cmp=clone(D.cmp);update()};$('cc2').onclick=()=>{S.cmp=[];update()};
+$('lg').onclick=()=>{L=L==='th'?'en':'th';try{localStorage.setItem('mrd-lang',L)}catch(e){}applyStatic();drawChips();saves();update()};
+applyStatic();saves();update();
+</script></body></html>
